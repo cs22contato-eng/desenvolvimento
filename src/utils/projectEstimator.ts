@@ -1,84 +1,118 @@
-import { ProjectTypeKey, SolutionCategory, SolutionItem } from '../data/studioData';
+import { FAQ_ITEMS, FaqItem, ServicePillarKey } from '../data/studioData';
 
-export type TimelineKey = 'rapido' | 'padrao' | 'evolutivo';
-
-export interface ProjectModuleOption {
+export interface ServiceOfferingOption {
   id: string;
+  pillar: ServicePillarKey;
   label: string;
-  complexityWeight: number;
-  layerTag: string;
+  priceLabel: string;
+  secondaryLabel: string;
+  scopeNote: string;
 }
 
-export const PROJECT_TYPE_OPTIONS: {
-  id: ProjectTypeKey;
-  label: string;
-  baseWeeksMin: number;
-  baseWeeksMax: number;
-  architectureSummary: string;
-  recommendedStack: string[];
-}[] = [
+export const SERVICE_PILLAR_LABELS: Record<ServicePillarKey, string> = {
+  'erp-crm': 'Sistemas ERP e CRM (Plataforma Parceira)',
+  desenvolvimento: 'Desenvolvimento de Soluções Digitais',
+  gestao: 'Gestão e Inteligência Empresarial',
+};
+
+export const SERVICE_OFFERING_OPTIONS: ServiceOfferingOption[] = [
   {
-    id: 'site',
-    label: 'Site Profissional',
-    baseWeeksMin: 3,
-    baseWeeksMax: 5,
-    architectureSummary: 'Plataforma web de alta velocidade com SEO técnico e captação estruturada.',
-    recommendedStack: ['React + TypeScript', 'Edge CDN', 'SEO Técnico'],
+    id: 'erp-financeiro',
+    pillar: 'erp-crm',
+    label: 'ERP Financeiro',
+    priceLabel: 'R$ 119,90/mês',
+    secondaryLabel: 'Implantação: R$ 99',
+    scopeNote: 'Plataforma parceira configurada pela CS22 · Treinamento adicional opcional: R$ 79.',
   },
   {
-    id: 'app',
-    label: 'Aplicativo Mobile',
-    baseWeeksMin: 6,
-    baseWeeksMax: 10,
-    architectureSummary: 'Aplicativo multiplataforma com autenticação, sync em nuvem e push.',
-    recommendedStack: ['Mobile Híbrido / PWA', 'Sync em Nuvem', 'Storage Seguro'],
+    id: 'erp-essencial',
+    pillar: 'erp-crm',
+    label: 'ERP Essencial',
+    priceLabel: 'R$ 139,90/mês',
+    secondaryLabel: 'Implantação: R$ 149',
+    scopeNote: 'Plataforma parceira configurada pela CS22 · Treinamento adicional opcional: R$ 79.',
   },
   {
-    id: 'microapp',
-    label: 'Micro Aplicação',
-    baseWeeksMin: 4,
-    baseWeeksMax: 7,
-    architectureSummary: 'Sistema enxuto focado em automação de fluxo interno ou portal B2B.',
-    recommendedStack: ['Web App Modular', 'Filas & Automação', 'Banco Relacional'],
+    id: 'erp-especializado',
+    pillar: 'erp-crm',
+    label: 'ERP Especializado',
+    priceLabel: 'R$ 169,90/mês',
+    secondaryLabel: 'Implantação: R$ 199',
+    scopeNote: 'Plataforma parceira configurada pela CS22 · Treinamento adicional opcional: R$ 79.',
   },
   {
-    id: 'microsaas',
-    label: 'Micro SaaS',
-    baseWeeksMin: 7,
-    baseWeeksMax: 12,
-    architectureSummary: 'Produto digital multi-tenant preparado para receita recorrente e escala.',
-    recommendedStack: ['Arquitetura Multi-Tenant', 'Billing Recorrente', 'Cloud Database'],
+    id: 'crm-consulta',
+    pillar: 'erp-crm',
+    label: 'CRM',
+    priceLabel: 'Sob consulta',
+    secondaryLabel: 'Avaliação conforme necessidade',
+    scopeNote: 'Análise da jornada comercial da empresa antes da definição de proposta.',
+  },
+  {
+    id: 'site-institucional',
+    pillar: 'desenvolvimento',
+    label: 'Site institucional',
+    priceLabel: 'A partir de R$ 1.500',
+    secondaryLabel: 'Sob demanda e escopo fechado',
+    scopeNote: 'Inclui levantamento, definição de escopo, análise de viabilidade, testes e entrega.',
+  },
+  {
+    id: 'loja-virtual',
+    pillar: 'desenvolvimento',
+    label: 'Loja virtual',
+    priceLabel: 'A partir de R$ 1.299',
+    secondaryLabel: 'Sob demanda e escopo fechado',
+    scopeNote: 'Hospedagem, domínio, manutenção ou suporte definidos conforme proposta.',
+  },
+  {
+    id: 'catalogo-digital',
+    pillar: 'desenvolvimento',
+    label: 'Catálogo digital',
+    priceLabel: 'A partir de R$ 1.299',
+    secondaryLabel: 'Sob demanda e escopo fechado',
+    scopeNote: 'Estrutura dimensionada após levantamento de requisitos.',
+  },
+  {
+    id: 'mini-aplicativos',
+    pillar: 'desenvolvimento',
+    label: 'Mini aplicativos e ferramentas digitais',
+    priceLabel: 'A partir de R$ 1.299',
+    secondaryLabel: 'Sob demanda e escopo fechado',
+    scopeNote: 'Ferramentas exclusivas desenvolvidas mediante viabilidade e escopo aprovado.',
+  },
+  {
+    id: 'projetos-personalizados',
+    pillar: 'desenvolvimento',
+    label: 'Projetos digitais personalizados',
+    priceLabel: 'Sob orçamento',
+    secondaryLabel: 'Análise técnica prévia',
+    scopeNote: 'Escopo, prazo, entregas e condições definidos em proposta formal.',
+  },
+  {
+    id: 'diagnostico-empresarial',
+    pillar: 'gestao',
+    label: 'Diagnóstico Empresarial',
+    priceLabel: 'R$ 497',
+    secondaryLabel: 'Pagamento único',
+    scopeNote: 'Análise inicial, gargalos, indicadores, relatório gerencial e recomendações.',
+  },
+  {
+    id: 'acompanhamento-gestao',
+    pillar: 'gestao',
+    label: 'Acompanhamento de Gestão',
+    priceLabel: 'R$ 697/mês',
+    secondaryLabel: '1 reunião mensal (até 90 min)',
+    scopeNote: 'Análise mensal, indicadores, relatório gerencial, plano de ação e metas.',
+  },
+  {
+    id: 'gestao-acompanhada',
+    pillar: 'gestao',
+    label: 'Gestão Acompanhada',
+    priceLabel: 'R$ 897/mês',
+    secondaryLabel: '2 reuniões mensais + suporte remoto',
+    scopeNote: 'Acompanhamento frequente dentro do escopo analítico, sem execução operacional.',
   },
 ];
-
-export const TIMELINE_OPTIONS: {
-  id: TimelineKey;
-  label: string;
-  sprintCadence: string;
-}[] = [
-  { id: 'rapido', label: 'MVP enxuto (4–6 sem)', sprintCadence: 'Sprints semanais focadas no núcleo essencial' },
-  { id: 'padrao', label: 'Estrutura completa (6–10 sem)', sprintCadence: 'Ciclo completo com validação e QA dedicado' },
-  { id: 'evolutivo', label: 'Evolução contínua', sprintCadence: 'Squad dedicada para entregas progressivas mensais' },
-];
-
-export const MODULE_OPTIONS: ProjectModuleOption[] = [
-  { id: 'auth', label: 'Autenticação & Perfis', complexityWeight: 1, layerTag: 'Segurança RBAC' },
-  { id: 'admin', label: 'Painel Administrativo', complexityWeight: 1, layerTag: 'Gestão & Dados' },
-  { id: 'automation', label: 'Automação de Fluxos', complexityWeight: 2, layerTag: 'Automação' },
-  { id: 'payments', label: 'Pagamentos / Assinaturas', complexityWeight: 2, layerTag: 'Faturamento' },
-  { id: 'cms', label: 'Gestão de Conteúdo', complexityWeight: 1, layerTag: 'Conteúdo' },
-  { id: 'analytics', label: 'Métricas & Conversão', complexityWeight: 1, layerTag: 'Telemetria' },
-];
-
-export interface ArchitectureBlueprint {
-  projectTypeLabel: string;
-  estimatedWindow: string;
-  complexityTier: 'Enxuta' | 'Intermediária' | 'Completa';
-  architectureSummary: string;
-  sprintCadence: string;
-  stack: string[];
-  activeLayerTags: string[];
-}
 
 export interface BriefingFormValues {
   name: string;
@@ -95,62 +129,20 @@ export interface BriefingValidationErrors {
   description?: string;
 }
 
-export function filterSolutionsByCategory(
-  solutions: SolutionItem[],
-  category: SolutionCategory
-): SolutionItem[] {
-  if (category === 'todas') {
-    return solutions;
-  }
-  return solutions.filter((item) => item.category === category);
+export function getOfferingsByPillar(pillar: ServicePillarKey): ServiceOfferingOption[] {
+  return SERVICE_OFFERING_OPTIONS.filter((item) => item.pillar === pillar);
 }
 
-export function computeArchitectureBlueprint(
-  projectType: ProjectTypeKey,
-  timeline: TimelineKey,
-  selectedModules: string[]
-): ArchitectureBlueprint {
-  const typeMeta =
-    PROJECT_TYPE_OPTIONS.find((item) => item.id === projectType) ?? PROJECT_TYPE_OPTIONS[0];
-  const timelineMeta =
-    TIMELINE_OPTIONS.find((item) => item.id === timeline) ?? TIMELINE_OPTIONS[1];
+export function getOfferingById(id: string): ServiceOfferingOption {
+  return SERVICE_OFFERING_OPTIONS.find((item) => item.id === id) ?? SERVICE_OFFERING_OPTIONS[0];
+}
 
-  const activeModules = MODULE_OPTIONS.filter((mod) => selectedModules.includes(mod.id));
-  const moduleWeight = activeModules.reduce((acc, mod) => acc + mod.complexityWeight, 0);
-
-  const extraWeeks = Math.floor(moduleWeight / 2);
-  let minWeeks = typeMeta.baseWeeksMin + extraWeeks;
-  let maxWeeks = typeMeta.baseWeeksMax + extraWeeks;
-
-  if (timeline === 'rapido') {
-    minWeeks = Math.max(3, minWeeks - 1);
-    maxWeeks = Math.max(minWeeks + 1, maxWeeks - 2);
-  } else if (timeline === 'evolutivo') {
-    minWeeks = typeMeta.baseWeeksMin;
-    maxWeeks = typeMeta.baseWeeksMax + extraWeeks + 2;
-  }
-
-  let complexityTier: ArchitectureBlueprint['complexityTier'] = 'Enxuta';
-  if (moduleWeight >= 5 || projectType === 'microsaas') {
-    complexityTier = 'Completa';
-  } else if (moduleWeight >= 2 || projectType === 'app') {
-    complexityTier = 'Intermediária';
-  }
-
-  const estimatedWindow =
-    timeline === 'evolutivo'
-      ? `Primeira versão em ${minWeeks} semanas · evolução mensal`
-      : `${minWeeks} a ${maxWeeks} semanas`;
-
-  return {
-    projectTypeLabel: typeMeta.label,
-    estimatedWindow,
-    complexityTier,
-    architectureSummary: typeMeta.architectureSummary,
-    sprintCadence: timelineMeta.sprintCadence,
-    stack: typeMeta.recommendedStack,
-    activeLayerTags: activeModules.map((mod) => mod.layerTag),
-  };
+export function filterFaqItems(
+  items: FaqItem[] = FAQ_ITEMS,
+  category: 'todas' | FaqItem['category'] = 'todas'
+): FaqItem[] {
+  if (category === 'todas') return items;
+  return items.filter((item) => item.category === category);
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -176,8 +168,8 @@ export function validateBriefingForm(values: BriefingFormValues): {
     errors.phone = 'Informe um telefone ou WhatsApp com DDD (10 a 11 dígitos).';
   }
 
-  if (!values.description.trim() || values.description.trim().length < 15) {
-    errors.description = 'Descreva brevemente o objetivo do projeto (mínimo de 15 caracteres).';
+  if (!values.description.trim() || values.description.trim().length < 12) {
+    errors.description = 'Descreva brevemente a necessidade da empresa (mínimo de 12 caracteres).';
   }
 
   return {
@@ -192,21 +184,24 @@ export function buildWhatsAppUrl(message: string): string {
   return `https://wa.me/${CS22_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-export function buildBriefingWhatsAppMessage(params: {
-  blueprint: ArchitectureBlueprint;
+export function buildServiceWhatsAppMessage(params: {
+  offering: ServiceOfferingOption;
+  includeTraining?: boolean;
   values?: Partial<BriefingFormValues>;
 }): string {
-  const { blueprint, values } = params;
+  const { offering, includeTraining, values } = params;
   const lines = [
-    'Olá, equipe CS22! Gostaria de iniciar um projeto digital.',
-    `• Solução: ${blueprint.projectTypeLabel}`,
-    `• Estimativa: ${blueprint.estimatedWindow}`,
+    'Olá, equipe CS22! Gostaria de solicitar atendimento comercial.',
+    `• Frente: ${SERVICE_PILLAR_LABELS[offering.pillar]}`,
+    `• Opção: ${offering.label} (${offering.priceLabel})`,
   ];
 
-  if (blueprint.activeLayerTags.length > 0) {
-    lines.push(`• Módulos: ${blueprint.activeLayerTags.join(', ')}`);
+  if (offering.pillar === 'erp-crm' && offering.secondaryLabel) {
+    lines.push(`• Condição inicial: ${offering.secondaryLabel}`);
   }
-
+  if (offering.pillar === 'erp-crm' && includeTraining) {
+    lines.push('• Adicional: Treinamento adicional (R$ 79)');
+  }
   if (values?.name?.trim()) {
     lines.push(`• Nome: ${values.name.trim()}`);
   }
@@ -220,7 +215,7 @@ export function buildBriefingWhatsAppMessage(params: {
     lines.push(`• Telefone: ${values.phone.trim()}`);
   }
   if (values?.description?.trim()) {
-    lines.push(`• Resumo: ${values.description.trim()}`);
+    lines.push(`• Necessidade: ${values.description.trim()}`);
   }
 
   return lines.join('\n');

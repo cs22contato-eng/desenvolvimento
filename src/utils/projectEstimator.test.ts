@@ -1,46 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOLUTIONS } from '../data/studioData';
+import { FAQ_ITEMS } from '../data/studioData';
 import {
-  buildBriefingWhatsAppMessage,
+  buildServiceWhatsAppMessage,
   buildWhatsAppUrl,
-  computeArchitectureBlueprint,
-  filterSolutionsByCategory,
+  filterFaqItems,
+  getOfferingById,
+  getOfferingsByPillar,
   validateBriefingForm,
 } from './projectEstimator';
 
-test('filterSolutionsByCategory returns all items when category is todas', () => {
-  const result = filterSolutionsByCategory(SOLUTIONS, 'todas');
-  assert.equal(result.length, SOLUTIONS.length);
+test('getOfferingsByPillar returns exact catalog items for each distinct service line', () => {
+  const erp = getOfferingsByPillar('erp-crm');
+  const dev = getOfferingsByPillar('desenvolvimento');
+  const gestao = getOfferingsByPillar('gestao');
+
+  assert.equal(erp.length, 4);
+  assert.equal(dev.length, 5);
+  assert.equal(gestao.length, 3);
 });
 
-test('filterSolutionsByCategory filters strictly to matching category', () => {
-  const saasOnly = filterSolutionsByCategory(SOLUTIONS, 'saas');
-  assert.equal(saasOnly.length, 2);
-  assert.ok(saasOnly.every((item) => item.category === 'saas'));
-});
-
-test('computeArchitectureBlueprint scales window and complexity with modules', () => {
-  const lean = computeArchitectureBlueprint('site', 'padrao', []);
-  assert.equal(lean.complexityTier, 'Enxuta');
-  assert.equal(lean.estimatedWindow, '3 a 5 semanas');
-
-  const full = computeArchitectureBlueprint('microsaas', 'padrao', [
-    'auth',
-    'admin',
-    'automation',
-    'payments',
-  ]);
-  assert.equal(full.complexityTier, 'Completa');
-  assert.equal(full.estimatedWindow, '10 a 15 semanas');
-  assert.equal(full.activeLayerTags.length, 4);
+test('filterFaqItems returns all 10 FAQs by default and filters cleanly by category', () => {
+  const all = filterFaqItems(FAQ_ITEMS, 'todas');
+  const gestao = filterFaqItems(FAQ_ITEMS, 'Gestão & Contratação');
+  assert.equal(all.length, 10);
+  assert.ok(gestao.length > 0 && gestao.every((f) => f.category === 'Gestão & Contratação'));
 });
 
 test('validateBriefingForm catches missing or malformed fields', () => {
   const invalid = validateBriefingForm({
     name: '',
     company: '',
-    email: 'email-invalido',
+    email: 'invalido',
     phone: '123',
     description: 'curto',
   });
@@ -51,30 +42,29 @@ test('validateBriefingForm catches missing or malformed fields', () => {
   assert.ok(invalid.errors.description);
 });
 
-test('validateBriefingForm accepts valid submission with optional empty phone', () => {
+test('validateBriefingForm accepts complete valid submission', () => {
   const valid = validateBriefingForm({
-    name: 'Maria Silva',
-    company: 'TechFlow Ltda',
-    email: 'maria@techflow.com.br',
-    phone: '(11) 99999-8888',
-    description: 'Precisamos desenvolver um portal B2B com automação de pedidos.',
+    name: 'Mariana Costa',
+    company: 'Grupo Horizonte',
+    email: 'mariana@horizonte.com.br',
+    phone: '(18) 99162-1455',
+    description: 'Precisamos implantar o ERP Essencial e organizar os indicadores mensais.',
   });
   assert.equal(valid.isValid, true);
   assert.deepEqual(valid.errors, {});
 });
 
-test('buildWhatsAppUrl targets 5518991621455 with encoded message', () => {
-  const url = buildWhatsAppUrl('Olá CS22');
-  assert.equal(url, 'https://wa.me/5518991621455?text=Ol%C3%A1%20CS22');
-});
-
-test('buildBriefingWhatsAppMessage includes blueprint and form details', () => {
-  const blueprint = computeArchitectureBlueprint('app', 'padrao', ['auth']);
-  const message = buildBriefingWhatsAppMessage({
-    blueprint,
-    values: { name: 'João', company: 'Alfa' },
+test('buildWhatsAppUrl and buildServiceWhatsAppMessage target 5518991621455 with accurate offering info', () => {
+  const offering = getOfferingById('erp-essencial');
+  const msg = buildServiceWhatsAppMessage({
+    offering,
+    includeTraining: true,
+    values: { name: 'Mariana', company: 'Horizonte' },
   });
-  assert.ok(message.includes('Aplicativo Mobile'));
-  assert.ok(message.includes('João'));
-  assert.ok(message.includes('Alfa'));
+  const url = buildWhatsAppUrl(msg);
+
+  assert.ok(url.startsWith('https://wa.me/5518991621455?text='));
+  assert.ok(msg.includes('ERP Essencial (R$ 139,90/mês)'));
+  assert.ok(msg.includes('Treinamento adicional (R$ 79)'));
+  assert.ok(msg.includes('Mariana'));
 });

@@ -1,33 +1,39 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Layers, MessageCircle, RotateCcw } from 'lucide-react';
-import { ProjectTypeKey } from '../data/studioData';
+import { ServicePillarKey } from '../data/studioData';
 import {
   BriefingValidationErrors,
-  buildBriefingWhatsAppMessage,
+  buildServiceWhatsAppMessage,
   buildWhatsAppUrl,
-  computeArchitectureBlueprint,
-  MODULE_OPTIONS,
-  PROJECT_TYPE_OPTIONS,
-  TIMELINE_OPTIONS,
-  TimelineKey,
+  getOfferingById,
+  getOfferingsByPillar,
+  SERVICE_PILLAR_LABELS,
   validateBriefingForm,
 } from '../utils/projectEstimator';
+
+interface ProjectBriefingSectionProps {
+  selectedOfferingId: string | null;
+}
 
 interface SubmittedRecord {
   name: string;
   company: string;
   email: string;
-  phone: string;
-  description: string;
-  projectTypeLabel: string;
-  estimatedWindow: string;
+  offeringLabel: string;
+  offeringPrice: string;
   whatsappUrl: string;
 }
 
-export function ProjectBriefingSection() {
-  const [projectType, setProjectType] = useState<ProjectTypeKey>('site');
-  const [timeline, setTimeline] = useState<TimelineKey>('padrao');
-  const [selectedModules, setSelectedModules] = useState<string[]>(['analytics']);
+const PILLAR_BUTTONS: { id: ServicePillarKey; label: string }[] = [
+  { id: 'erp-crm', label: 'Sistemas ERP & CRM' },
+  { id: 'desenvolvimento', label: 'Desenvolvimento Digital' },
+  { id: 'gestao', label: 'Gestão Empresarial' },
+];
+
+export function ProjectBriefingSection({ selectedOfferingId }: ProjectBriefingSectionProps) {
+  const [pillar, setPillar] = useState<ServicePillarKey>('erp-crm');
+  const [offeringId, setOfferingId] = useState<string>('erp-essencial');
+  const [includeTraining, setIncludeTraining] = useState<boolean>(false);
 
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
@@ -37,16 +43,34 @@ export function ProjectBriefingSection() {
   const [errors, setErrors] = useState<BriefingValidationErrors>({});
   const [submitted, setSubmitted] = useState<SubmittedRecord | null>(null);
 
-  const blueprint = computeArchitectureBlueprint(projectType, timeline, selectedModules);
-  const blueprintWhatsAppUrl = buildWhatsAppUrl(
-    buildBriefingWhatsAppMessage({ blueprint })
-  );
+  useEffect(() => {
+    if (!selectedOfferingId) return;
+    const matched = getOfferingById(selectedOfferingId);
+    setPillar(matched.pillar);
+    setOfferingId(matched.id);
+    setSubmitted(null);
+  }, [selectedOfferingId]);
 
-  const toggleModule = (moduleId: string) => {
-    setSelectedModules((prev) =>
-      prev.includes(moduleId) ? prev.filter((id) => id !== moduleId) : [...prev, moduleId]
-    );
+  const handlePillarChange = (nextPillar: ServicePillarKey) => {
+    setPillar(nextPillar);
+    const firstOption = getOfferingsByPillar(nextPillar)[0];
+    if (firstOption) {
+      setOfferingId(firstOption.id);
+    }
+    if (nextPillar !== 'erp-crm') {
+      setIncludeTraining(false);
+    }
   };
+
+  const pillarOptions = getOfferingsByPillar(pillar);
+  const currentOffering = getOfferingById(offeringId);
+
+  const quickWhatsAppUrl = buildWhatsAppUrl(
+    buildServiceWhatsAppMessage({
+      offering: currentOffering,
+      includeTraining,
+    })
+  );
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -64,8 +88,9 @@ export function ProjectBriefingSection() {
     }
 
     const whatsappUrl = buildWhatsAppUrl(
-      buildBriefingWhatsAppMessage({
-        blueprint,
+      buildServiceWhatsAppMessage({
+        offering: currentOffering,
+        includeTraining,
         values: { name, company, email, phone, description },
       })
     );
@@ -73,12 +98,10 @@ export function ProjectBriefingSection() {
     setErrors({});
     setSubmitted({
       name: name.trim(),
-      company: company.trim() || 'Projeto independente',
+      company: company.trim() || 'Empresa não informada',
       email: email.trim(),
-      phone: phone.trim(),
-      description: description.trim(),
-      projectTypeLabel: blueprint.projectTypeLabel,
-      estimatedWindow: blueprint.estimatedWindow,
+      offeringLabel: currentOffering.label,
+      offeringPrice: currentOffering.priceLabel,
       whatsappUrl,
     });
   };
@@ -94,70 +117,42 @@ export function ProjectBriefingSection() {
   };
 
   return (
-    <section
-      id="contato"
-      className="bg-[#F6F7F9] py-16 sm:py-20 lg:py-24"
-    >
+    <section id="contato" className="scroll-mt-24 bg-white py-16 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl space-y-3 mb-10 sm:mb-12">
-          <p className="text-xs font-semibold tracking-wide text-[#C8510A]">
-            Planejamento & Contato
+          <p className="text-xs font-semibold tracking-wide text-[#3978B9]">
+            Atendimento Comercial & Orçamento
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#11141A] text-balance">
-            Estruture o escopo da sua solução digital
+          <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#292B2D] text-balance">
+            Solicite uma proposta ou fale diretamente pelo WhatsApp
           </h2>
-          <p className="text-sm sm:text-base text-[#4B5563]">
-            Configure o formato do produto para visualizar uma estimativa técnica imediata e envie seu briefing para nossa equipe de engenharia.
+          <p className="text-sm sm:text-base text-[#292B2D]/80">
+            Selecione a frente desejada para estruturar seu atendimento com transparência de valores
+            e enviar os detalhes para nossa equipe.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left column: Interactive scope configurator + live technical blueprint */}
+          {/* Left column: Service selector + instant summary */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-2xl bg-white border border-[#11141A]/10 p-6 space-y-6">
+            <div className="rounded-2xl bg-[#F5F6F7] border border-[#D9DDE0] p-6 space-y-6">
               <div>
-                <div className="text-xs font-semibold text-[#11141A] mb-2.5">
-                  1. Tipo de solução
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {PROJECT_TYPE_OPTIONS.map((option) => {
-                    const isSelected = projectType === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setProjectType(option.id)}
-                        className={`min-h-[42px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border text-left transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#11141A] text-white border-[#11141A]'
-                            : 'bg-[#F8F9FB] text-[#11141A] border-[#11141A]/10 hover:border-[#E86A17]/45'
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="text-xs font-semibold text-[#11141A] mb-2.5">
-                  2. Ritmo de entrega
+                <div className="text-xs font-semibold text-[#292B2D] mb-2.5">
+                  1. Frente de atendimento
                 </div>
                 <div className="space-y-2">
-                  {TIMELINE_OPTIONS.map((item) => {
-                    const isSelected = timeline === item.id;
+                  {PILLAR_BUTTONS.map((item) => {
+                    const isSelected = pillar === item.id;
                     return (
                       <button
                         key={item.id}
                         type="button"
                         aria-pressed={isSelected}
-                        onClick={() => setTimeline(item.id)}
-                        className={`w-full min-h-[42px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border text-left transition-all cursor-pointer ${
+                        onClick={() => handlePillarChange(item.id)}
+                        className={`w-full min-h-[42px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border text-left transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#FFF7F1] text-[#11141A] border-[#E86A17]'
-                            : 'bg-[#F8F9FB] text-[#3B4351] border-[#11141A]/10 hover:border-[#11141A]/25'
+                            ? 'bg-[#292B2D] text-white border-[#292B2D]'
+                            : 'bg-white text-[#292B2D] border-[#D9DDE0] hover:border-[#3978B9]'
                         }`}
                       >
                         {item.label}
@@ -168,124 +163,133 @@ export function ProjectBriefingSection() {
               </div>
 
               <div>
-                <div className="text-xs font-semibold text-[#11141A] mb-2.5">
-                  3. Módulos necessários
+                <div className="text-xs font-semibold text-[#292B2D] mb-2.5">
+                  2. Plano ou solução
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {MODULE_OPTIONS.map((mod) => {
-                    const active = selectedModules.includes(mod.id);
+                <div className="space-y-2">
+                  {pillarOptions.map((option) => {
+                    const isSelected = offeringId === option.id;
                     return (
                       <button
-                        key={mod.id}
+                        key={option.id}
                         type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleModule(mod.id)}
-                        className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-medium border text-left transition-all cursor-pointer ${
-                          active
-                            ? 'bg-[#11141A] text-white border-[#11141A]'
-                            : 'bg-white text-[#3B4351] border-[#11141A]/12 hover:border-[#E86A17]/40'
+                        aria-pressed={isSelected}
+                        onClick={() => setOfferingId(option.id)}
+                        className={`w-full min-h-[44px] px-3.5 py-2 rounded-lg text-xs sm:text-sm border text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-white text-[#292B2D] border-[#3978B9] font-semibold shadow-xs'
+                            : 'bg-white/70 text-[#292B2D]/80 border-[#D9DDE0] hover:border-[#292B2D]/35'
                         }`}
                       >
-                        {mod.label}
+                        <span className="truncate">{option.label}</span>
+                        <span className="font-mono text-xs text-[#3978B9] shrink-0 tabular-nums">
+                          {option.priceLabel}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              {pillar === 'erp-crm' && (
+                <div>
+                  <div className="text-xs font-semibold text-[#292B2D] mb-2">
+                    3. Adicional opcional (ERP)
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={includeTraining}
+                    onClick={() => setIncludeTraining((prev) => !prev)}
+                    className={`w-full min-h-[42px] px-3.5 py-2 rounded-lg text-xs sm:text-sm border text-left flex items-center justify-between transition-colors cursor-pointer ${
+                      includeTraining
+                        ? 'bg-[#292B2D] text-white border-[#292B2D] font-semibold'
+                        : 'bg-white text-[#292B2D] border-[#D9DDE0] hover:border-[#3978B9]'
+                    }`}
+                  >
+                    <span>Incluir treinamento adicional</span>
+                    <span className="font-mono text-xs tabular-nums">R$ 79</span>
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* Dynamic Architecture Blueprint Readout */}
+            {/* Selection Summary Card */}
             <div
               data-testid="architecture-blueprint"
-              className="rounded-2xl bg-[#11141A] text-white p-6 space-y-4 border border-[#11141A]"
+              className="rounded-2xl bg-[#292B2D] text-white p-6 space-y-4 border border-[#292B2D]"
             >
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#F5882B]">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#B87348]">
                   <Layers className="h-4 w-4" />
-                  <span>Prévia da arquitetura sugerida</span>
+                  <span>Resumo selecionado</span>
                 </div>
-                <span className="text-xs text-neutral-400">
-                  Complexidade {blueprint.complexityTier}
+                <span className="text-xs text-[#D9DDE0]">
+                  {SERVICE_PILLAR_LABELS[pillar]}
                 </span>
               </div>
 
               <div>
-                <div className="text-xs text-neutral-400">Horizonte estimado</div>
-                <div className="font-display text-xl font-bold text-white mt-0.5 tabular-nums">
-                  {blueprint.estimatedWindow}
+                <div className="text-xs text-[#D9DDE0]/80">{currentOffering.label}</div>
+                <div className="font-display text-2xl font-bold text-white mt-0.5 tabular-nums">
+                  {currentOffering.priceLabel}
+                </div>
+                <div className="text-xs text-[#B87348] mt-1 tabular-nums">
+                  {currentOffering.secondaryLabel}
+                  {pillar === 'erp-crm' && includeTraining ? ' · + Treinamento R$ 79' : ''}
                 </div>
               </div>
 
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                {blueprint.architectureSummary} {blueprint.sprintCadence}.
+              <p className="text-xs sm:text-sm text-[#D9DDE0] leading-relaxed">
+                {currentOffering.scopeNote}
               </p>
-
-              <div className="pt-3 border-t border-white/10 space-y-2 text-xs">
-                <div className="text-neutral-400">
-                  Stack recomendada:{' '}
-                  <span className="text-neutral-100 font-mono">
-                    {blueprint.stack.join(' · ')}
-                  </span>
-                </div>
-                {blueprint.activeLayerTags.length > 0 && (
-                  <div className="text-neutral-400">
-                    Camadas incluídas:{' '}
-                    <span className="text-[#F5882B]">
-                      {blueprint.activeLayerTags.join(' · ')}
-                    </span>
-                  </div>
-                )}
-              </div>
 
               <div className="pt-2">
                 <a
-                  href={blueprintWhatsAppUrl}
+                  href={quickWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#E86A17] hover:bg-[#C8510A] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#3978B9] hover:bg-[#2B5E94] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  <span>Enviar escopo pelo WhatsApp</span>
+                  <span>Enviar seleção para o WhatsApp</span>
                 </a>
               </div>
             </div>
           </div>
 
           {/* Right column: Validated Lead Capture Form */}
-          <div className="lg:col-span-7 rounded-2xl bg-white border border-[#11141A]/10 p-6 sm:p-8">
+          <div className="lg:col-span-7 rounded-2xl bg-[#F5F6F7] border border-[#D9DDE0] p-6 sm:p-8">
             {submitted ? (
               <div
                 data-testid="briefing-confirmation"
                 className="py-8 sm:py-12 space-y-6"
               >
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF3EB] text-[#E86A17]">
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#D9DDE0] text-[#3978B9]">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="font-display text-2xl font-bold text-[#11141A]">
-                    Briefing técnico registrado com sucesso
+                  <h3 className="font-display text-2xl font-bold text-[#292B2D]">
+                    Solicitação registrada com sucesso
                   </h3>
-                  <p className="text-sm sm:text-base text-[#3B4351] max-w-xl">
-                    Obrigado, <strong className="font-semibold text-[#11141A]">{submitted.name}</strong>.
-                    Recebemos os dados do projeto para{' '}
-                    <strong className="font-semibold text-[#11141A]">{submitted.company}</strong> e
-                    encaminharemos uma resposta inicial para{' '}
-                    <span className="font-medium text-[#11141A]">{submitted.email}</span>.
+                  <p className="text-sm sm:text-base text-[#292B2D]/80 max-w-xl">
+                    Obrigado, <strong className="font-semibold text-[#292B2D]">{submitted.name}</strong>.
+                    Seus dados para <strong className="font-semibold text-[#292B2D]">{submitted.company}</strong>{' '}
+                    ({submitted.email}) estão prontos para o próximo passo no atendimento comercial.
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-[#F8F9FB] border border-[#11141A]/8 p-5 space-y-2 text-sm">
+                <div className="rounded-xl bg-white border border-[#D9DDE0] p-5 space-y-2 text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <span className="text-[#4B5563]">Formato selecionado</span>
-                    <span className="font-semibold text-[#11141A]">
-                      {submitted.projectTypeLabel}
+                    <span className="text-[#292B2D]/70">Opção selecionada</span>
+                    <span className="font-semibold text-[#292B2D]">
+                      {submitted.offeringLabel}
                     </span>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
-                    <span className="text-[#4B5563]">Estimativa inicial</span>
-                    <span className="font-semibold text-[#E86A17] tabular-nums">
-                      {submitted.estimatedWindow}
+                    <span className="text-[#292B2D]/70">Referência de valor</span>
+                    <span className="font-semibold text-[#3978B9] tabular-nums">
+                      {submitted.offeringPrice}
                     </span>
                   </div>
                 </div>
@@ -295,7 +299,7 @@ export function ProjectBriefingSection() {
                     href={submitted.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#E86A17] hover:bg-[#C8510A] text-white text-sm font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#3978B9] hover:bg-[#2B5E94] text-white text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>Continuar no WhatsApp</span>
@@ -304,7 +308,7 @@ export function ProjectBriefingSection() {
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg border border-[#11141A]/15 text-sm font-semibold text-[#11141A] hover:bg-[#F5F6F8] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-white border border-[#D9DDE0] text-sm font-semibold text-[#292B2D] hover:border-[#292B2D]/40 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-4 w-4" />
                     <span>Enviar nova solicitação</span>
@@ -313,12 +317,13 @@ export function ProjectBriefingSection() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                <div className="pb-4 border-b border-[#11141A]/8">
-                  <h3 className="font-display text-xl font-bold text-[#11141A]">
-                    Conte sobre o seu projeto
+                <div className="pb-4 border-b border-[#D9DDE0]">
+                  <h3 className="font-display text-xl font-bold text-[#292B2D]">
+                    Conte sobre a necessidade da sua empresa
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#4B5563] mt-1">
-                    Preencha os campos abaixo para receber um diagnóstico técnico e proposta de arquitetura.
+                  <p className="text-xs sm:text-sm text-[#292B2D]/75 mt-1">
+                    Preencha os campos abaixo para iniciar a etapa de entendimento do negócio e
+                    análise da solução.
                   </p>
                 </div>
 
@@ -326,7 +331,7 @@ export function ProjectBriefingSection() {
                   <div>
                     <label
                       htmlFor="briefing-name"
-                      className="block text-xs font-semibold text-[#11141A] mb-1.5"
+                      className="block text-xs font-semibold text-[#292B2D] mb-1.5"
                     >
                       Nome completo *
                     </label>
@@ -337,7 +342,7 @@ export function ProjectBriefingSection() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ex.: Mariana Costa"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#11141A]/15 bg-[#F8F9FB] focus:bg-white text-sm text-[#11141A] placeholder:text-[#6B7280] focus:outline-none focus:border-[#E86A17]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#D9DDE0] bg-white text-sm text-[#292B2D] placeholder:text-[#292B2D]/45 focus:outline-none focus:border-[#3978B9]"
                     />
                     {errors.name && (
                       <p role="alert" className="mt-1 text-xs font-medium text-red-600">
@@ -349,9 +354,9 @@ export function ProjectBriefingSection() {
                   <div>
                     <label
                       htmlFor="briefing-company"
-                      className="block text-xs font-semibold text-[#11141A] mb-1.5"
+                      className="block text-xs font-semibold text-[#292B2D] mb-1.5"
                     >
-                      Empresa ou projeto
+                      Empresa
                     </label>
                     <input
                       id="briefing-company"
@@ -360,7 +365,7 @@ export function ProjectBriefingSection() {
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
                       placeholder="Ex.: Grupo Horizonte"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#11141A]/15 bg-[#F8F9FB] focus:bg-white text-sm text-[#11141A] placeholder:text-[#6B7280] focus:outline-none focus:border-[#E86A17]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#D9DDE0] bg-white text-sm text-[#292B2D] placeholder:text-[#292B2D]/45 focus:outline-none focus:border-[#3978B9]"
                     />
                   </div>
                 </div>
@@ -369,7 +374,7 @@ export function ProjectBriefingSection() {
                   <div>
                     <label
                       htmlFor="briefing-email"
-                      className="block text-xs font-semibold text-[#11141A] mb-1.5"
+                      className="block text-xs font-semibold text-[#292B2D] mb-1.5"
                     >
                       E-mail profissional *
                     </label>
@@ -380,7 +385,7 @@ export function ProjectBriefingSection() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="voce@empresa.com.br"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#11141A]/15 bg-[#F8F9FB] focus:bg-white text-sm text-[#11141A] placeholder:text-[#6B7280] focus:outline-none focus:border-[#E86A17]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#D9DDE0] bg-white text-sm text-[#292B2D] placeholder:text-[#292B2D]/45 focus:outline-none focus:border-[#3978B9]"
                     />
                     {errors.email && (
                       <p role="alert" className="mt-1 text-xs font-medium text-red-600">
@@ -392,7 +397,7 @@ export function ProjectBriefingSection() {
                   <div>
                     <label
                       htmlFor="briefing-phone"
-                      className="block text-xs font-semibold text-[#11141A] mb-1.5"
+                      className="block text-xs font-semibold text-[#292B2D] mb-1.5"
                     >
                       WhatsApp / Telefone
                     </label>
@@ -402,8 +407,8 @@ export function ProjectBriefingSection() {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="(11) 99999-9999"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#11141A]/15 bg-[#F8F9FB] focus:bg-white text-sm text-[#11141A] placeholder:text-[#6B7280] focus:outline-none focus:border-[#E86A17]"
+                      placeholder="(18) 99162-1455"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#D9DDE0] bg-white text-sm text-[#292B2D] placeholder:text-[#292B2D]/45 focus:outline-none focus:border-[#3978B9]"
                     />
                     {errors.phone && (
                       <p role="alert" className="mt-1 text-xs font-medium text-red-600">
@@ -416,9 +421,9 @@ export function ProjectBriefingSection() {
                 <div>
                   <label
                     htmlFor="briefing-description"
-                    className="block text-xs font-semibold text-[#11141A] mb-1.5"
+                    className="block text-xs font-semibold text-[#292B2D] mb-1.5"
                   >
-                    Objetivo do projeto e principais desafios *
+                    Necessidade da empresa *
                   </label>
                   <textarea
                     id="briefing-description"
@@ -426,8 +431,8 @@ export function ProjectBriefingSection() {
                     rows={4}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Descreva o problema que deseja resolver, quem utilizará o sistema e os principais fluxos esperados."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#11141A]/15 bg-[#F8F9FB] focus:bg-white text-sm text-[#11141A] placeholder:text-[#6B7280] focus:outline-none focus:border-[#E86A17]"
+                    placeholder="Conte brevemente se busca implantar ERP/CRM, desenvolver um projeto digital sob demanda ou contratar diagnóstico/acompanhamento de gestão."
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9DDE0] bg-white text-sm text-[#292B2D] placeholder:text-[#292B2D]/45 focus:outline-none focus:border-[#3978B9]"
                   />
                   {errors.description && (
                     <p role="alert" className="mt-1 text-xs font-medium text-red-600">
@@ -437,16 +442,16 @@ export function ProjectBriefingSection() {
                 </div>
 
                 <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <span className="text-xs text-[#4B5563]">
-                    Escopo configurado: <strong className="text-[#11141A]">{blueprint.projectTypeLabel}</strong> ·{' '}
-                    <span className="tabular-nums">{blueprint.estimatedWindow}</span>
+                  <span className="text-xs text-[#292B2D]/75">
+                    Opção ativa: <strong className="text-[#292B2D]">{currentOffering.label}</strong>{' '}
+                    · <span className="tabular-nums">{currentOffering.priceLabel}</span>
                   </span>
 
                   <button
                     type="submit"
-                    className="group inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-lg bg-[#E86A17] hover:bg-[#C8510A] text-white text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E86A17]"
+                    className="group inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-lg bg-[#292B2D] hover:bg-[#3978B9] text-white text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3978B9]"
                   >
-                    <span>Solicitar diagnóstico técnico</span>
+                    <span>Registrar e ir para WhatsApp</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </button>
                 </div>
